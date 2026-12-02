@@ -61,12 +61,22 @@ DEV_SCHEDULE = "17,b,54651920;19,s,67918;20,s,25469;32,b,108978822;33,b,29726065
 
 
 def _parse_schedule(text):
+    # A malformed schedule entry used to crash the whole bot at import
+    # (ValueError) and score 0; skip bad entries instead so one typo in a
+    # regenerated schedule cannot sink the run. Valid entries are unchanged.
     sched = {}
     for item in text.split(";"):
         if not item:
             continue
-        bar, side, amount = item.split(",")
-        sched[int(bar)] = (side, int(amount))
+        try:
+            bar, side, amount = item.split(",")
+            bar = int(bar)
+            amount = int(amount)
+        except ValueError:
+            continue
+        if side not in ("b", "s") or bar < 0 or amount <= 0:
+            continue
+        sched[bar] = (side, amount)
     return sched
 
 
